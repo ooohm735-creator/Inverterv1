@@ -1,343 +1,563 @@
 <!DOCTYPE html>
-<html lang="th" class="dark">
+<html lang="th">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartWatt - ระบบเฝ้าระวังพลังงานไฟฟ้าในบ้าน</title>
+    <title>EcoPulse HEMS Ultimate Pro - Smart Energy Ecosystem</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js DataLabels Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <!-- FontAwesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-        .glass-panel {
-            background: rgba(30, 41, 59, 0.7);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        body { font-family: 'Kanit', sans-serif; }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+        }
+        .nav-link.active {
+            background-color: rgba(16, 185, 129, 0.18);
+            color: #10B981;
+            border-right: 4px solid #10B981;
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col md:flex-row">
 
-    <!-- Header & Navigation -->
-    <header class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-        <div>
-            <div class="flex items-center gap-2">
-                <i data-lucide="zap" class="w-8 h-8 text-emerald-400"></i>
-                <h1 class="text-2xl md:text-3xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
-                    SmartWatt HEMS
-                </h1>
+    <!-- Sidebar Navigation -->
+    <aside class="w-full md:w-72 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex flex-col">
+        <div class="p-5 border-b border-slate-800 flex items-center space-x-3">
+            <div class="bg-emerald-500/20 p-3 rounded-2xl text-emerald-400 border border-emerald-500/40">
+                <i class="fa-solid fa-bolt-lightning text-2xl"></i>
             </div>
-            <p class="text-slate-400 text-sm">ระบบจัดการและเฝ้าระวังการใช้พลังงานไฟฟ้าในบ้านอัจฉริยะ</p>
-        </div>
-        
-        <div class="flex items-center gap-4">
-            <div id="status-badge" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                ระบบทำงานปกติ
-            </div>
-            <div class="text-right text-xs text-slate-400">
-                <p id="live-time">00:00:00</p>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Container -->
-    <main class="max-w-7xl mx-auto space-y-6">
-
-        <!-- Alert Notification Box (จะแสดงเมื่อไฟเกิน) -->
-        <div id="alert-banner" class="hidden p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center justify-between animate-bounce">
-            <div class="flex items-center gap-3">
-                <i data-lucide="alert-triangle" class="w-6 h-6 text-rose-400"></i>
-                <div>
-                    <h4 class="font-bold text-sm">แจ้งเตือน: ใช้กำลังไฟฟ้าเกินกำหนด!</h4>
-                    <p class="text-xs text-rose-300/80">กำลังไฟฟ้ารวมทะลุขีดจำกัดที่คุณตั้งไว้ กรุณาปิดอุปกรณ์ที่ไม่จำเป็น</p>
-                </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-wide text-slate-100">EcoPulse Pro</h1>
+                <p class="text-xs text-slate-400">Ultimate Energy OS</p>
             </div>
         </div>
 
-        <!-- Top Metric Cards Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            
-            <!-- Realtime Power -->
-            <div class="glass-panel p-5 rounded-2xl">
-                <div class="flex justify-between items-center mb-2">
-                    <span class="text-slate-400 text-sm font-medium">กำลังไฟปัจจุบัน</span>
-                    <i data-lucide="activity" class="w-5 h-5 text-emerald-400"></i>
-                </div>
-                <div class="flex items-baseline gap-2">
-                    <span id="current-watt" class="text-3xl font-extrabold text-white">0</span>
-                    <span class="text-slate-400 font-semibold">Watt</span>
-                </div>
-                <p class="text-xs text-slate-500 mt-2">อัปเดตแบบ Real-time ทุก 3 วินาที</p>
-            </div>
+        <!-- Navigation Tabs -->
+        <nav class="p-4 space-y-1.5 flex-1">
+            <button onclick="switchTab('dashboard')" id="btn-dashboard" class="nav-link active w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
+                <i class="fa-solid fa-chart-line text-lg w-6"></i>
+                <span>Dashboard & Graph</span>
+            </button>
+            <button onclick="switchTab('devices')" id="btn-devices" class="nav-link w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
+                <i class="fa-solid fa-sliders text-lg w-6"></i>
+                <span>Smart Control</span>
+            </button>
+            <button onclick="switchTab('optimizer')" id="btn-optimizer" class="nav-link w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
+                <i class="fa-solid fa-brain text-lg w-6"></i>
+                <span>AI Energy Optimizer</span>
+            </button>
+            <button onclick="switchTab('history')" id="btn-history" class="nav-link w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
+                <i class="fa-solid fa-table-cells text-lg w-6"></i>
+                <span>Logs & Analytics</span>
+            </button>
+        </nav>
 
-            <!-- Daily Usage -->
-            <div class="glass-panel p-5 rounded-2xl">
-                <div class="flex justify-between items-center mb-2">
-                    <span class="text-slate-400 text-sm font-medium">พลังงานที่ใช้ใช้วันนี้</span>
-                    <i data-lucide="battery-charging" class="w-5 h-5 text-cyan-400"></i>
+        <!-- Carbon & Status Card -->
+        <div class="p-4 border-t border-slate-800 space-y-3">
+            <div class="bg-emerald-950/40 border border-emerald-500/30 p-3 rounded-xl">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-emerald-400 font-medium"><i class="fa-solid fa-leaf mr-1"></i> CO2 Reduced</span>
+                    <span id="carbonKg" class="font-bold text-slate-100">12.4 kg</span>
                 </div>
-                <div class="flex items-baseline gap-2">
-                    <span id="today-kwh" class="text-3xl font-extrabold text-white">0.0</span>
-                    <span class="text-slate-400 font-semibold">kWh (หน่วย)</span>
-                </div>
-                <p class="text-xs text-slate-500 mt-2">สะสมตั้งแต่ 00:00 น.</p>
             </div>
-
-            <!-- Estimated Cost -->
-            <div class="glass-panel p-5 rounded-2xl">
-                <div class="flex justify-between items-center mb-2">
-                    <span class="text-slate-400 text-sm font-medium">ประมาณการค่าไฟเดือนนี้</span>
-                    <i data-lucide="coins" class="w-5 h-5 text-amber-400"></i>
+            <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
+                <div class="flex items-center space-x-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="serverStatus" class="text-slate-300">System Online</span>
                 </div>
-                <div class="flex items-baseline gap-2">
-                    <span id="est-cost" class="text-3xl font-extrabold text-white">0.00</span>
-                    <span class="text-slate-400 font-semibold">บาท</span>
-                </div>
-                <p class="text-xs text-slate-500 mt-2">คิดคำนวณที่ 4.42 บาท/หน่วย</p>
-            </div>
-
-            <!-- Threshold Limit -->
-            <div class="glass-panel p-5 rounded-2xl">
-                <div class="flex justify-between items-center mb-2">
-                    <span class="text-slate-400 text-sm font-medium">ขีดจำกัดกำลังไฟ (Threshold)</span>
-                    <i data-lucide="shield-alert" class="w-5 h-5 text-purple-400"></i>
-                </div>
-                <div class="flex items-baseline gap-2">
-                    <span id="limit-watt" class="text-3xl font-extrabold text-white">3500</span>
-                    <span class="text-slate-400 font-semibold">Watt</span>
-                </div>
-                <button onclick="changeLimit()" class="text-xs text-purple-400 hover:underline mt-2 inline-block">ปรับแต่งขีดจำกัด</button>
+                <span class="text-slate-500 text-[10px]">v3.2 Ultimate</span>
             </div>
         </div>
+    </aside>
 
-        <!-- Middle Section: Chart & Budget Progress -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            <!-- Usage Graph -->
-            <div class="lg:col-span-2 glass-panel p-6 rounded-2xl">
-                <div class="flex justify-between items-center mb-4">
-                    <h3 class="font-bold text-slate-200 text-base flex items-center gap-2">
-                        <i data-lucide="line-chart" class="w-5 h-5 text-emerald-400"></i>
-                        แนวโน้มการใช้ไฟฟ้ารายช่วงเวลา
-                    </h3>
-                </div>
-                <div class="h-64">
-                    <canvas id="energyChart"></canvas>
+    <!-- Main Content Body -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Header -->
+        <header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+                <h2 id="pageTitle" class="text-xl font-bold text-slate-100">แดชบอร์ดภาพรวมและกราฟวิเคราะห์พลังงาน</h2>
+                <p class="text-xs text-slate-400">ระบบติดตามและคำนวณการใช้ไฟฟ้าในบ้านแบบเรียลไทม์</p>
+            </div>
+            <div class="flex items-center space-x-3 text-xs">
+                <div class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center space-x-2">
+                    <i class="fa-solid fa-clock text-amber-400"></i>
+                    <span>อัตรา TOU: <b class="text-amber-400">On-Peak (฿4.22)</b></span>
                 </div>
             </div>
+        </header>
 
-            <!-- Budget & Health Tracker -->
-            <div class="glass-panel p-6 rounded-2xl flex flex-col justify-between">
-                <div>
-                    <h3 class="font-bold text-slate-200 text-base mb-4 flex items-center gap-2">
-                        <i data-lucide="target" class="w-5 h-5 text-cyan-400"></i>
-                        เป้าหมายงบประมาณค่าไฟ
-                    </h3>
-                    <div class="space-y-4">
-                        <div class="flex justify-between text-sm">
-                            <span class="text-slate-400">ใช้ไปแล้วประมาณ:</span>
-                            <span id="budget-used-text" class="font-bold text-slate-200">0 / 3000 THB</span>
+        <main class="p-6 space-y-6 overflow-y-auto">
+
+            <!-- TAB 1: DASHBOARD & GRAPHS -->
+            <div id="tab-dashboard" class="tab-content space-y-6">
+                
+                <!-- KPI Dashboard Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    
+                    <!-- Home Load -->
+                    <div class="glass-card p-4 rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-slate-400">ไฟใช้ในบ้าน (Load)</p>
+                                <h2 class="text-2xl font-bold text-emerald-400 mt-1"><span id="powerKw">0.00</span> <span class="text-xs text-slate-400 font-normal">kW</span></h2>
+                            </div>
+                            <div class="p-2.5 bg-emerald-500/10 text-emerald-400 rounded-xl"><i class="fa-solid fa-house-lightning text-lg"></i></div>
                         </div>
-                        <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden">
-                            <div id="budget-bar" class="bg-gradient-to-r from-emerald-400 to-amber-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        <p class="text-[11px] text-slate-400 mt-3">แรงดัน: <span id="voltage">220</span> V | กระแส: <span id="currentA">0</span> A</p>
+                    </div>
+
+                    <!-- Solar Yield -->
+                    <div class="glass-card p-4 rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-slate-400">กำลังผลิตโซลาร์</p>
+                                <h2 class="text-2xl font-bold text-amber-400 mt-1"><span id="solarKw">0.00</span> <span class="text-xs text-slate-400 font-normal">kW</span></h2>
+                            </div>
+                            <div class="p-2.5 bg-amber-500/10 text-amber-400 rounded-xl"><i class="fa-solid fa-solar-panel text-lg"></i></div>
                         </div>
-                        <p class="text-xs text-slate-400 leading-relaxed">
-                            💡 **คำแนะนำประหยัดพลังงาน:** ปรับอุณหภูมิเครื่องปรับอากาศเป็น 26°C ร่วมกับการเปิดพัดลม สามารถช่วยลดค่าไฟลงได้ถึง 10-15%
-                        </p>
+                        <p class="text-[11px] text-amber-300/80 mt-3">ครอบคลุมการใช้ไฟ <span id="solarRatio">0</span>%</p>
                     </div>
-                </div>
 
-                <div class="pt-4 border-t border-slate-800 mt-6">
-                    <div class="flex justify-between text-xs text-slate-400">
-                        <span>สถานะมิเตอร์ไฟ:</span>
-                        <span class="text-emerald-400 font-semibold">สแกนปกติ (Online)</span>
+                    <!-- Grid Import/Export -->
+                    <div class="glass-card p-4 rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-slate-400">สถานะสายส่ง (Grid)</p>
+                                <h2 class="text-2xl font-bold text-indigo-400 mt-1"><span id="gridKw">0.00</span> <span class="text-xs text-slate-400 font-normal">kW</span></h2>
+                            </div>
+                            <div class="p-2.5 bg-indigo-500/10 text-indigo-400 rounded-xl"><i class="fa-solid fa-tower-cell text-lg"></i></div>
+                        </div>
+                        <p id="gridStatusText" class="text-[11px] text-indigo-300/80 mt-3">ดึงไฟจากการไฟฟ้า</p>
                     </div>
+
+                    <!-- Battery SOC -->
+                    <div class="glass-card p-4 rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-slate-400">แบตเตอรี่ (BESS)</p>
+                                <h2 class="text-2xl font-bold text-cyan-400 mt-1"><span id="batteryPercent">0</span>%</h2>
+                            </div>
+                            <div class="p-2.5 bg-cyan-500/10 text-cyan-400 rounded-xl"><i class="fa-solid fa-battery-three-quarters text-lg"></i></div>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
+                            <div id="batBar" class="bg-cyan-400 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Estimated Cost -->
+                    <div class="glass-card p-4 rounded-2xl">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-slate-400">ประเมินค่าไฟเดือนนี้</p>
+                                <h2 class="text-2xl font-bold text-purple-400 mt-1">฿ <span id="totalBill">0.00</span></h2>
+                            </div>
+                            <div class="p-2.5 bg-purple-500/10 text-purple-400 rounded-xl"><i class="fa-solid fa-receipt text-lg"></i></div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-3">รวม Ft + VAT 7% แล้ว</p>
+                    </div>
+
                 </div>
-            </div>
 
-        </div>
+                <!-- Main Graphs Section (Grid + Solar + Load + Appliance Breakdown) -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Main Multi-Axis Power Flow Line Graph -->
+                    <div class="glass-card p-6 rounded-2xl lg:col-span-2">
+                        <div class="flex justify-between items-center mb-4">
+                            <div>
+                                <h3 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+                                    <i class="fa-solid fa-chart-area text-emerald-400"></i>
+                                    กราฟวิเคราะห์พฤติกรรมพลังงานไฟบ้านเรียลไทม์
+                                </h3>
+                                <p class="text-xs text-slate-400">แสดงการเปรียบเทียบระหว่างโหลดบ้าน, กำลังผลิตโซลาร์ และสถานะแบตเตอรี่</p>
+                            </div>
+                        </div>
+                        <div class="h-80 w-full">
+                            <canvas id="mainPowerChart"></canvas>
+                        </div>
+                    </div>
 
-        <!-- Bottom Section: Device Control Grid -->
-        <div class="glass-panel p-6 rounded-2xl">
-            <div class="flex justify-between items-center mb-6">
-                <div>
-                    <h3 class="font-bold text-slate-200 text-lg flex items-center gap-2">
-                        <i data-lucide="power" class="w-5 h-5 text-emerald-400"></i>
-                        ระบบควบคุมและจัดการอุปกรณ์ไฟฟ้า (Smart Control)
-                    </h3>
-                    <p class="text-xs text-slate-400">เปิด-ปิด อุปกรณ์เพื่อสังเกตการเปลี่ยนแปลงกำลังไฟฟ้าได้แบบ Real-time</p>
-                </div>
-            </div>
-
-            <!-- Grid of Devices -->
-            <div id="devices-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <!-- Device items will be generated by JS -->
-            </div>
-        </div>
-
-    </main>
-
-    <!-- JavaScript Application Logic -->
-    <script>
-        let chartInstance = null;
-
-        // Initialize Icons
-        lucide.createIcons();
-
-        // Live Clock
-        setInterval(() => {
-            document.getElementById('live-time').innerText = new Date().toLocaleTimeString('th-TH');
-        }, 1000);
-
-        // Fetch Dashboard Data
-        async function fetchDashboard() {
-            try {
-                const response = await fetch('/api/dashboard');
-                const data = await response.json();
-                updateUI(data);
-            } catch (err) {
-                console.error('Error fetching dashboard:', err);
-            }
-        }
-
-        // Update UI Elements
-        function updateUI(data) {
-            document.getElementById('current-watt').innerText = data.currentWatt.toLocaleString();
-            document.getElementById('today-kwh').innerText = data.todayKwh;
-            document.getElementById('est-cost').innerText = Number(data.estMonthlyCost).toLocaleString();
-            document.getElementById('limit-watt').innerText = data.powerLimitWatt.toLocaleString();
-
-            // Overload Alert Check
-            const alertBanner = document.getElementById('alert-banner');
-            const statusBadge = document.getElementById('status-badge');
-
-            if (data.currentWatt > data.powerLimitWatt) {
-                alertBanner.classList.remove('hidden');
-                statusBadge.className = "px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center gap-2";
-                statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400 animate-ping"></span> เตือน: กำลังไฟเกินกำหนด!`;
-            } else {
-                alertBanner.classList.add('hidden');
-                statusBadge.className = "px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-2";
-                statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ระบบทำงานปกติ`;
-            }
-
-            // Budget Progress Bar
-            const usedPct = Math.min(100, ((data.estMonthlyCost / data.monthlyBudgetThb) * 100).toFixed(1));
-            document.getElementById('budget-bar').style.width = `${usedPct}%`;
-            document.getElementById('budget-used-text').innerText = `${Number(data.estMonthlyCost).toLocaleString()} / ${data.monthlyBudgetThb.toLocaleString()} THB (${usedPct}%)`;
-
-            // Render Devices List
-            renderDevices(data.devices);
-
-            // Render/Update Chart
-            if (data.history) renderChart(data.history);
-        }
-
-        // Render Device Control Cards
-        function renderDevices(devices) {
-            const grid = document.getElementById('devices-grid');
-            grid.innerHTML = '';
-
-            devices.forEach(dev => {
-                const card = document.createElement('div');
-                card.className = `p-4 rounded-xl border transition-all duration-300 ${
-                    dev.status 
-                    ? 'bg-slate-800/80 border-emerald-500/40 shadow-lg shadow-emerald-500/5' 
-                    : 'bg-slate-900/40 border-slate-800 opacity-60'
-                }`;
-
-                card.innerHTML = `
-                    <div class="flex justify-between items-start mb-3">
+                    <!-- Donut Chart: Appliance Consumption Breakdown -->
+                    <div class="glass-card p-6 rounded-2xl flex flex-col justify-between">
                         <div>
-                            <h4 class="font-bold text-slate-100 text-sm">${dev.name}</h4>
-                            <span class="text-xs text-slate-400">${dev.location}</span>
+                            <h3 class="text-base font-semibold text-slate-100 mb-1 flex items-center gap-2">
+                                <i class="fa-solid fa-chart-pie text-amber-400"></i>
+                                สัดส่วนการใช้ไฟในบ้าน
+                            </h3>
+                            <p class="text-xs text-slate-400 mb-4">แยกตามหมวดหมู่เครื่องใช้ไฟฟ้าหลัก</p>
+                            <div class="h-56 relative flex items-center justify-center">
+                                <canvas id="applianceBreakdownChart"></canvas>
+                            </div>
                         </div>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" ${dev.status ? 'checked' : ''} onchange="toggleDevice(${dev.id}, this.checked)" class="sr-only peer">
-                            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
-                        </label>
+                        <div class="mt-4 pt-3 border-t border-slate-800 text-xs text-slate-400 flex justify-between">
+                            <span>อุปกรณ์กินไฟสูงสุด:</span>
+                            <span class="text-emerald-400 font-semibold">แท่นชาร์จ EV (45%)</span>
+                        </div>
                     </div>
-                    <div class="flex justify-between items-center text-xs pt-2 border-t border-slate-800">
-                        <span class="text-slate-400">อัตราการใช้ไฟ:</span>
-                        <span class="font-bold ${dev.status ? 'text-emerald-400' : 'text-slate-500'}">${dev.power} Watt</span>
+
+                </div>
+
+            </div>
+
+            <!-- TAB 2: SMART DEVICE CONTROL WITH SLIDERS -->
+            <div id="tab-devices" class="tab-content hidden space-y-6">
+                <div class="glass-card p-6 rounded-2xl">
+                    <h3 class="text-base font-semibold text-slate-100 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-emerald-400"></i>
+                        ศูนย์ควบคุมและปรับแต่งเครื่องใช้ไฟฟ้าอัจฉริยะ (Interactive Controls)
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-6">สามารถสไลด์ปรับระดับกำลังไฟ อุณหภูมิ และตั้งเวลาการทำงานอัตโนมัติได้</p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        
+                        <!-- Air Conditioner Control Card -->
+                        <div class="bg-slate-900/90 p-5 rounded-2xl border border-slate-800 space-y-4">
+                            <div class="flex justify-between items-start">
+                                <div class="flex items-center space-x-3">
+                                    <div class="p-3 bg-blue-500/10 text-blue-400 rounded-xl"><i class="fa-solid fa-snowflake text-xl"></i></div>
+                                    <div>
+                                        <h4 class="font-semibold text-sm">เครื่องปรับอากาศ (แอร์)</h4>
+                                        <p class="text-xs text-slate-400">ห้องนอนใหญ่</p>
+                                    </div>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="btnAircon" onchange="toggleDevice('aircon', this.checked)" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                                </label>
+                            </div>
+
+                            <div class="space-y-2 pt-2 border-t border-slate-800">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-400">ตั้งอุณหภูมิ:</span>
+                                    <span class="font-bold text-blue-400"><span id="acTempText">24</span>°C</span>
+                                </div>
+                                <input type="range" min="18" max="30" value="24" oninput="document.getElementById('acTempText').innerText = this.value" class="w-full accent-blue-500 bg-slate-800 h-2 rounded-lg cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- EV Charger Control Card -->
+                        <div class="bg-slate-900/90 p-5 rounded-2xl border border-slate-800 space-y-4">
+                            <div class="flex justify-between items-start">
+                                <div class="flex items-center space-x-3">
+                                    <div class="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl"><i class="fa-solid fa-car-battery text-xl"></i></div>
+                                    <div>
+                                        <h4 class="font-semibold text-sm">แท่นชาร์จรถไฟฟ้า EV</h4>
+                                        <p class="text-xs text-slate-400">Smart Wallbox</p>
+                                    </div>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="btnEv" onchange="toggleDevice('ev', this.checked)" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                                </label>
+                            </div>
+
+                            <div class="space-y-2 pt-2 border-t border-slate-800">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-400">กระแสไฟชาร์จ:</span>
+                                    <span class="font-bold text-emerald-400"><span id="evAmpText">16</span> Amperes</span>
+                                </div>
+                                <input type="range" min="6" max="32" value="16" oninput="document.getElementById('evAmpText').innerText = this.value" class="w-full accent-emerald-500 bg-slate-800 h-2 rounded-lg cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- Water Heater Control Card -->
+                        <div class="bg-slate-900/90 p-5 rounded-2xl border border-slate-800 space-y-4">
+                            <div class="flex justify-between items-start">
+                                <div class="flex items-center space-x-3">
+                                    <div class="p-3 bg-red-500/10 text-red-400 rounded-xl"><i class="fa-solid fa-shower text-xl"></i></div>
+                                    <div>
+                                        <h4 class="font-semibold text-sm">เครื่องทำน้ำอุ่น</h4>
+                                        <p class="text-xs text-slate-400">ห้องน้ำหลัก</p>
+                                    </div>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="btnWaterHeater" onchange="toggleDevice('waterHeater', this.checked)" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                                </label>
+                            </div>
+
+                            <div class="pt-2 border-t border-slate-800 text-xs text-slate-400 flex justify-between items-center">
+                                <span>กำลังไฟสูงสุด:</span>
+                                <span class="text-red-400 font-bold">3,500 W</span>
+                            </div>
+                        </div>
+
                     </div>
-                `;
-                grid.appendChild(card);
-            });
+                </div>
+            </div>
+
+            <!-- TAB 3: AI ENERGY OPTIMIZER -->
+            <div id="tab-optimizer" class="tab-content hidden space-y-6">
+                <div class="glass-card p-6 rounded-2xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-semibold text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
+                            ระบบแนะนำประหยัดพลังงานอัจฉริยะ (AI Optimization Engine)
+                        </h3>
+                        <span class="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs px-3 py-1 rounded-full font-medium">AI Active</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 flex items-start space-x-3">
+                            <div class="p-2.5 bg-emerald-500/20 text-emerald-400 rounded-lg"><i class="fa-solid fa-lightbulb text-lg"></i></div>
+                            <div>
+                                <h4 class="font-medium text-sm text-slate-200">แนะนำการชาร์จรถ EV</h4>
+                                <p class="text-xs text-slate-400 mt-1">ขณะนี้โซลาร์ผลิตไฟได้เกินความต้องการของบ้าน แนะนำให้สั่งเปิดชาร์จ EV ทันทีเพื่อดึงพลังงานสะอาดมาใช้ฟรี</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 flex items-start space-x-3">
+                            <div class="p-2.5 bg-amber-500/20 text-amber-400 rounded-lg"><i class="fa-solid fa-bolt-lightning text-lg"></i></div>
+                            <div>
+                                <h4 class="font-medium text-sm text-slate-200">เตรียมรับช่วง On-Peak Rate</h4>
+                                <p class="text-xs text-slate-400 mt-1">ระบบจะสลับใช้ไฟจากแบตเตอรี่ BESS อัตโนมัติเวลา 09:00 น. เพื่อหลีกเลี่ยงค่าไฟแพงของการไฟฟ้า</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: LOGS & ANALYTICS -->
+            <div id="tab-history" class="tab-content hidden space-y-6">
+                <div class="glass-card p-6 rounded-2xl">
+                    <h3 class="text-base font-semibold text-slate-100 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-emerald-400"></i>
+                        ตารางบันทึกประวัติการใช้ไฟฟ้า และค่าไฟประมาณการรายชั่วโมง
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs text-slate-300">
+                            <thead class="bg-slate-900 text-slate-400 uppercase border-b border-slate-800">
+                                <tr>
+                                    <th class="p-3">เวลาบันทึก</th>
+                                    <th class="p-3">ไฟใช้ในบ้าน (kWh)</th>
+                                    <th class="p-3">ผลิตโซลาร์ (kWh)</th>
+                                    <th class="p-3">ดึงไฟรัฐ/ขายไฟ (kWh)</th>
+                                    <th class="p-3">สถานะ TOU</th>
+                                    <th class="p-3">คิดเป็นเงิน (บาท)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody" class="divide-y divide-slate-800">
+                                <!-- Dynamic JS Injection -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- JavaScript Charts & Logic -->
+    <script>
+        Chart.register(ChartDataLabels);
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            document.getElementById('btn-' + tabId).classList.add('active');
+
+            const titles = {
+                dashboard: 'แดชบอร์ดภาพรวมและกราฟวิเคราะห์พลังงาน',
+                devices: 'ศูนย์ควบคุมและปรับแต่งเครื่องใช้ไฟฟ้าอัจฉริยะ',
+                optimizer: 'ระบบแนะนำประหยัดพลังงานอัจฉริยะ (AI Engine)',
+                history: 'ตารางบันทึกประวัติการใช้ไฟฟ้าอย่างละเอียด'
+            };
+            document.getElementById('pageTitle').innerText = titles[tabId];
+
+            if (tabId === 'history') loadHistoryLogs();
         }
 
-        // Toggle Device API Call
-        async function toggleDevice(id, status) {
-            try {
-                await fetch('/api/devices/toggle', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id, status })
-                });
-                fetchDashboard(); // Refresh data immediately
-            } catch (err) {
-                console.error('Error toggling device:', err);
-            }
-        }
-
-        // Change Power Limit
-        async function changeLimit() {
-            const newLimit = prompt("กรุณาระบุขีดจำกัดกำลังไฟฟ้าสูงสุดที่ต้องการเตือน (Watt):", "3500");
-            if (newLimit && !isNaN(newLimit)) {
-                await fetch('/api/settings/limit', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ powerLimitWatt: Number(newLimit) })
-                });
-                fetchDashboard();
-            }
-        }
-
-        // Chart.js Rendering
-        function renderChart(history) {
-            const ctx = document.getElementById('energyChart').getContext('2d');
-            
-            if (chartInstance) {
-                chartInstance.data.labels = history.hours;
-                chartInstance.data.datasets[0].data = history.usage;
-                chartInstance.update();
-                return;
-            }
-
-            chartInstance = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: history.hours,
-                    datasets: [{
-                        label: 'ปริมาณการใช้ไฟฟ้า (kWh)',
-                        data: history.usage,
-                        borderColor: '#10b981',
-                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        // Initialize Main Power Flow Chart
+        const ctxMain = document.getElementById('mainPowerChart').getContext('2d');
+        const mainPowerChart = new Chart(ctxMain, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'ไฟบ้านใช้จริง (kW)',
+                        data: [],
+                        borderColor: '#10B981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
                         fill: true,
-                        tension: 0.4,
-                        borderWidth: 2,
-                        pointBackgroundColor: '#10b981'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
-                        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } }
+                        tension: 0.35,
+                        yAxisID: 'yPower',
+                        datalabels: {
+                            align: 'top',
+                            anchor: 'end',
+                            color: '#34D399',
+                            font: { weight: 'bold', size: 9 },
+                            formatter: (v) => v ? v + 'kW' : ''
+                        }
+                    },
+                    {
+                        label: 'ผลิตโซลาร์เซลล์ (kW)',
+                        data: [],
+                        borderColor: '#F59E0B',
+                        backgroundColor: 'rgba(245, 158, 11, 0.05)',
+                        fill: false,
+                        tension: 0.35,
+                        yAxisID: 'yPower',
+                        datalabels: {
+                            align: 'bottom',
+                            anchor: 'start',
+                            color: '#FBBF24',
+                            font: { size: 9 },
+                            formatter: (v) => v ? v + 'kW' : ''
+                        }
+                    },
+                    {
+                        label: 'สถานะแบตเตอรี่ (%)',
+                        data: [],
+                        borderColor: '#06B6D4',
+                        borderDash: [4, 4],
+                        fill: false,
+                        tension: 0.2,
+                        yAxisID: 'yBattery',
+                        datalabels: { display: false }
                     }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { color: '#1E293B' }, ticks: { color: '#94A3B8' } },
+                    yPower: { type: 'linear', position: 'left', min: 0, max: 8, grid: { color: '#1E293B' }, ticks: { color: '#94A3B8' } },
+                    yBattery: { type: 'linear', position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, ticks: { color: '#06B6D4' } }
                 }
-            });
+            }
+        });
+
+        // Initialize Appliance Donut Chart
+        const ctxDonut = document.getElementById('applianceBreakdownChart').getContext('2d');
+        const applianceChart = new Chart(ctxDonut, {
+            type: 'doughnut',
+            data: {
+                labels: ['แอร์', 'แท่นชาร์จ EV', 'ทำน้ำอุ่น', 'ตู้เย็น/อื่นๆ'],
+                datasets: [{
+                    data: [35, 45, 12, 8],
+                    backgroundColor: ['#3B82F6', '#10B981', '#EF4444', '#64748B'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#94A3B8', font: { family: 'Kanit', size: 11 } } },
+                    datalabels: { color: '#FFF', font: { weight: 'bold', size: 10 }, formatter: (v) => v + '%' }
+                }
+            }
+        });
+
+        // Realtime Data Fetching
+        async function fetchMetrics() {
+            try {
+                const response = await fetch('/api/energy/live');
+                const data = await response.json();
+
+                // Cards Update
+                document.getElementById('powerKw').innerText = data.powerKw.toFixed(2);
+                document.getElementById('solarKw').innerText = data.solarKw.toFixed(2);
+                document.getElementById('gridKw').innerText = Math.abs(data.gridKw).toFixed(2);
+                document.getElementById('batteryPercent').innerText = data.batteryPercent;
+                document.getElementById('batBar').style.width = data.batteryPercent + '%';
+                document.getElementById('voltage').innerText = data.voltage.toFixed(0);
+                document.getElementById('currentA').innerText = data.currentA.toFixed(1);
+                
+                // Calculated Metrics
+                const ratio = data.powerKw > 0 ? Math.min(100, Math.round((data.solarKw / data.powerKw) * 100)) : 100;
+                document.getElementById('solarRatio').innerText = ratio;
+
+                const gridText = document.getElementById('gridStatusText');
+                if (data.gridKw > 0) {
+                    gridText.innerText = 'ดึงไฟจากการไฟฟ้าเข้าบ้าน';
+                    gridText.className = 'text-[11px] text-indigo-300/80 mt-3';
+                } else {
+                    gridText.innerText = 'ส่งออกไฟขายคืนให้รัฐ';
+                    gridText.className = 'text-[11px] text-emerald-400 font-semibold mt-3';
+                }
+
+                if (data.devices) {
+                    document.getElementById('btnAircon').checked = data.devices.aircon;
+                    document.getElementById('btnEv').checked = data.devices.ev;
+                    document.getElementById('btnWaterHeater').checked = data.devices.waterHeater;
+                }
+
+                // Line Chart Update
+                const timeStr = new Date().toLocaleTimeString();
+                if (mainPowerChart.data.labels.length >= 8) {
+                    mainPowerChart.data.labels.shift();
+                    mainPowerChart.data.datasets[0].data.shift();
+                    mainPowerChart.data.datasets[1].data.shift();
+                    mainPowerChart.data.datasets[2].data.shift();
+                }
+                mainPowerChart.data.labels.push(timeStr);
+                mainPowerChart.data.datasets[0].data.push(data.powerKw);
+                mainPowerChart.data.datasets[1].data.push(data.solarKw);
+                mainPowerChart.data.datasets[2].data.push(data.batteryPercent);
+                mainPowerChart.update();
+
+            } catch (error) {
+                document.getElementById('serverStatus').innerText = 'Offline';
+            }
         }
 
-        // Initial Load & Polling Interval (every 3 seconds)
-        fetchDashboard();
-        setInterval(fetchDashboard, 3000);
+        async function toggleDevice(device, state) {
+            await fetch('/api/device/toggle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ device, state })
+            });
+            fetchMetrics();
+        }
+
+        async function loadHistoryLogs() {
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = '';
+            try {
+                const res = await fetch('/api/energy/history');
+                const logs = await res.json();
+                logs.forEach(row => {
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-900/50">
+                            <td class="p-3">${row.time}</td>
+                            <td class="p-3 text-emerald-400 font-medium">${row.loadKwh} kWh</td>
+                            <td class="p-3 text-amber-400 font-medium">${row.solarKwh} kWh</td>
+                            <td class="p-3 text-indigo-400">${row.gridKwh} kWh</td>
+                            <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300">${row.tou}</span></td>
+                            <td class="p-3 font-semibold">฿ ${row.cost.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        async function fetchBill() {
+            try {
+                const response = await fetch('/api/energy/calculate?kwh=420');
+                const result = await response.json();
+                document.getElementById('totalBill').innerText = result.totalBill.toLocaleString('th-TH', { minimumFractionDigits: 2 });
+            } catch (e) {}
+        }
+
+        setInterval(fetchMetrics, 3000);
+        fetchMetrics();
+        fetchBill();
     </script>
 </body>
 </html>
